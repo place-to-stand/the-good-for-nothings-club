@@ -133,7 +133,7 @@ export default function Footer({ year }: { year: number }) {
               target='_blank'
               rel='noopener'
             >
-              Place To Stand
+              Place To Stand Agency
             </a>
             .
           </div>

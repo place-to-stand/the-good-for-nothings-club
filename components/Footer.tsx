@@ -125,7 +125,17 @@ export default function Footer({ year }: { year: number }) {
         </nav>
         <div className='flex flex-col items-center justify-between gap-2 border-t-2 border-black px-4 py-5 text-center text-sm md:flex-row md:gap-4 md:px-12 md:text-left'>
           <div>
-            &copy; {year} The Good for Nothings Club LLC. All rights reserved.
+            &copy; {year} The Good for Nothings Club LLC. All rights reserved.{' '}
+            {/* Quiet studio credit, styled like the rest of the legal line. */}
+            Site by{' '}
+            <a
+              href='https://placetostandagency.com'
+              target='_blank'
+              rel='noopener'
+            >
+              Place To Stand
+            </a>
+            .
           </div>
           <nav
             aria-label='Store policies'

@@ -6,6 +6,7 @@ import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 
+import { GENERAL_INQUIRY, GENERAL_SUBJECTS } from '../data/contact'
 import {
   events,
   formatOccurrenceDate,
@@ -13,6 +14,7 @@ import {
   upcomingOccurrences,
 } from '../data/events'
 import {
+  nameSchema,
   phoneSchema,
   REFERRAL_SOURCES,
   type InquiryKind,
@@ -20,7 +22,9 @@ import {
 import { services } from '../data/services'
 import { captureEvent } from '../lib/analytics'
 import { getAttribution } from '../lib/attribution'
+import { readBotSignals } from '../lib/botSignals'
 import { useFormTracking } from '../lib/form-tracking'
+import HoneypotField from './HoneypotField'
 import { Alert, AlertDescription, AlertTitle } from './ui/Alert'
 import { Button } from './ui/Button'
 import {
@@ -42,15 +46,6 @@ import { Textarea } from './ui/Textarea'
 
 const GENERAL = 'general'
 
-/** Common reasons people write in from the contact page. */
-const GENERAL_SUBJECTS = [
-  'Booking the clubhouse',
-  'Hiring the club for a project',
-  'Membership questions',
-  'Press or partnerships',
-  'Other',
-]
-
 /**
  * Encode kind + item into a single select value. Event RSVPs carry a third
  * segment — the occurrence date (YYYY-MM-DD) — so every RSVP names one
@@ -67,7 +62,7 @@ export type InquirySelection = {
 }
 
 function decode(value: string): InquirySelection {
-  if (value === GENERAL) return { kind: 'general', item: 'General Inquiry' }
+  if (value === GENERAL) return { kind: 'general', item: GENERAL_INQUIRY }
   const [kind, ...rest] = value.split('|')
   if (kind === 'event' && rest.length === 2) {
     return { kind, item: rest[0], occurrenceDate: rest[1] }
@@ -89,7 +84,7 @@ const SUCCESS_COPY: Partial<Record<InquiryKind, string>> = {
 
 const contactSchema = z.object({
   regarding: z.string().min(1),
-  name: z.string().min(1).max(256),
+  name: nameSchema,
   email: z.string().email(),
   phone: phoneSchema,
   // '' = unanswered; mapped to undefined before submit.
@@ -189,7 +184,11 @@ export default function InquiryForm({
     </option>
   ))
 
-  async function onSubmit(values: ContactValues) {
+  async function onSubmit(
+    values: ContactValues,
+    submitEvent?: React.BaseSyntheticEvent
+  ) {
+    const bot = readBotSignals(submitEvent)
     const { kind, item, occurrenceDate } = decode(values.regarding)
     const event = occurrenceDate
       ? events.find(e => e.name === item)
@@ -212,6 +211,7 @@ export default function InquiryForm({
         referralSource: values.referralSource || undefined,
         attribution: getAttribution(),
         mailingList: values.mailingList || undefined,
+        bot,
       }),
     })
 
@@ -252,6 +252,7 @@ export default function InquiryForm({
         }
         className='space-y-4 text-left'
       >
+        <HoneypotField />
         <FormField
           name='regarding'
           control={form.control}
@@ -269,7 +270,7 @@ export default function InquiryForm({
                 >
                   {defaultKind === 'general' && (
                     <>
-                      <option value={GENERAL}>General Inquiry</option>
+                      <option value={GENERAL}>{GENERAL_INQUIRY}</option>
                       {GENERAL_SUBJECTS.map(subject => (
                         <option
                           key={subject}

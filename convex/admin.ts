@@ -165,6 +165,10 @@ export const reorderWaitlist = mutation({
  * media (whose scans caused the egress problem), inquiry rows are small and
  * few, and the reactive payload here is just numbers — a scan per change is
  * cheap. No args, so every subscriber shares one cached result.
+ *
+ * Flagged spam still at 'new' is counted under `spam` instead of 'new' and
+ * 'active'. Moving one to another stage means someone judged it real, so it
+ * counts normally from then on.
  */
 export const pipelineSummary = query({
   args: {},
@@ -172,7 +176,7 @@ export const pipelineSummary = query({
     await requireUser(ctx)
     const all = await ctx.db.query('inquiries').collect()
     const emptyBoard = () =>
-      ({ active: 0, total: 0 }) as Record<string, number>
+      ({ active: 0, total: 0, spam: 0 }) as Record<string, number>
     const boards = {
       membership: emptyBoard(),
       services: emptyBoard(),
@@ -184,8 +188,12 @@ export const pipelineSummary = query({
       ).find(p => (PIPELINE_KINDS[p] as readonly string[]).includes(inquiry.kind))!
       const status = inquiry.status ?? 'new'
       const board = boards[pipeline]
-      board[status] = (board[status] ?? 0) + 1
       board.total++
+      if (inquiry.spamReason && status === 'new') {
+        board.spam++
+        continue
+      }
+      board[status] = (board[status] ?? 0) + 1
       if (!CLOSED_STATUSES.includes(status)) board.active++
     }
     return { boards }
@@ -222,7 +230,14 @@ export const listTodo = query({
     const fresh = await ctx.db
       .query('inquiries')
       .filter(q =>
-        q.or(q.eq(q.field('status'), 'new'), q.eq(q.field('status'), undefined))
+        q.and(
+          q.or(
+            q.eq(q.field('status'), 'new'),
+            q.eq(q.field('status'), undefined)
+          ),
+          // Flagged spam waits on its board instead of the to-do list.
+          q.eq(q.field('spamReason'), undefined)
+        )
       )
       .order('desc')
       .take(100)

@@ -8,11 +8,18 @@ import { z } from 'zod'
 
 import { facilities, storefrontCopy } from '../data/facilities'
 import { membershipTiers } from '../data/membership'
-import { phoneSchema, portfolioSchema, REFERRAL_SOURCES } from '../data/schemas'
+import {
+  nameSchema,
+  phoneSchema,
+  portfolioSchema,
+  REFERRAL_SOURCES,
+} from '../data/schemas'
 import { captureEvent } from '../lib/analytics'
 import { getAttribution } from '../lib/attribution'
+import { readBotSignals } from '../lib/botSignals'
 import { useFormTracking } from '../lib/form-tracking'
 import { cn } from '../lib/utils'
+import HoneypotField from './HoneypotField'
 import { Alert, AlertDescription, AlertTitle } from './ui/Alert'
 import { Button } from './ui/Button'
 import {
@@ -39,7 +46,7 @@ const MAX_SOCIALS = 5
 const applicationSchema = z.object({
   tier: z.string().min(1),
   offering: z.string().max(256),
-  name: z.string().min(1).max(256),
+  name: nameSchema,
   email: z.string().email(),
   phone: phoneSchema,
   socials: z
@@ -153,7 +160,11 @@ export default function MembershipApplicationForm({
     }
   }, [config, offering, form])
 
-  async function onSubmit(values: ApplicationValues) {
+  async function onSubmit(
+    values: ApplicationValues,
+    submitEvent?: React.BaseSyntheticEvent
+  ) {
+    const bot = readBotSignals(submitEvent)
     const selectedOffering =
       config && values.offering !== NOT_SURE ? values.offering : undefined
     const response = await fetch('/api/inquiry', {
@@ -175,6 +186,7 @@ export default function MembershipApplicationForm({
         referralSource: values.referralSource || undefined,
         attribution: getAttribution(),
         mailingList: values.mailingList || undefined,
+        bot,
       }),
     })
 
@@ -215,6 +227,7 @@ export default function MembershipApplicationForm({
         }
         className='text-left'
       >
+        <HoneypotField />
         <SectionLabel>Membership</SectionLabel>
         <div className='mt-4 grid gap-4 sm:grid-cols-2'>
           <FormField

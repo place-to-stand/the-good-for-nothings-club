@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { containsLink } from '../lib/links'
+
 z.union([z.literal(''), z.string().trim().url()])
 
 export const newsletterSignUpSchema = z.object({
@@ -127,6 +129,15 @@ export const attributionSchema = z.object({
   landingPage: z.string().trim().max(1024).optional(),
 })
 
+/** Scam submissions put a link here, hoping we email it on to someone. */
+export const nameSchema = z
+  .string()
+  .min(1)
+  .max(256)
+  .refine(value => !containsLink(value), {
+    message: 'Enter just your name, without a link or web address.',
+  })
+
 export const phoneSchema = z
   .string()
   .trim()
@@ -151,7 +162,7 @@ export const inquirySchema = z.object({
   item: z.string().min(1).max(256),
   /** A specific offering within the item, e.g. the facility applied for. */
   offering: z.string().trim().max(256).optional(),
-  name: z.string().min(1).max(256),
+  name: nameSchema,
   email: z.string().email(),
   phone: phoneSchema,
   socials: z.array(z.string().trim().max(100)).max(5).optional(),

@@ -1,4 +1,5 @@
 import type { Inquiry } from '@/data/schemas'
+import { knownChoices } from '@/lib/inquiryChoices'
 
 /**
  * Branded HTML bodies for the notification emails, in the site's visual
@@ -190,23 +191,29 @@ const CONFIRMATION_COPY: Record<
   },
 }
 
-/** Confirmation receipt sent to the submitter, not to the club. */
+/**
+ * Confirmation receipt sent to the submitter, not to the club.
+ *
+ * Anyone can type anyone's address into the form, so nothing typed into it is
+ * repeated here: no name, and the item/offering only when they match one of
+ * the site's own menu choices.
+ */
 export function confirmationEmail(inquiry: Inquiry): {
   subject: string
   html: string
   text: string
 } {
   const copy = CONFIRMATION_COPY[inquiry.kind]
-  const firstName = inquiry.name.trim().split(/\s+/)[0]
+  const { item, offering } = knownChoices(inquiry)
 
   const body = `
-    <div style="font-family:${SANS};font-size:22px;font-weight:900;color:#000;">Got it, ${escapeHtml(firstName)}.</div>
+    <div style="font-family:${SANS};font-size:22px;font-weight:900;color:#000;">Got it.</div>
     <div style="font-family:${SANS};font-size:14px;line-height:1.6;color:#000;padding-top:10px;">${copy.body}</div>
     <div style="border-top:2px solid #000;margin:16px 0;"></div>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
       ${fieldRow('Received', escapeHtml(copy.noun))}
-      ${fieldRow('Regarding', escapeHtml(inquiry.item))}
-      ${inquiry.offering ? fieldRow('Details', escapeHtml(inquiry.offering)) : ''}
+      ${item ? fieldRow('Regarding', escapeHtml(item)) : ''}
+      ${offering ? fieldRow('Details', escapeHtml(offering)) : ''}
     </table>`
 
   const html = shell(
@@ -216,13 +223,13 @@ export function confirmationEmail(inquiry: Inquiry): {
   )
 
   const text = [
-    `Got it, ${firstName}.`,
+    'Got it.',
     '',
     copy.body,
     '',
     `Received: ${copy.noun}`,
-    `Regarding: ${inquiry.item}`,
-    inquiry.offering ? `Details: ${inquiry.offering}` : null,
+    item ? `Regarding: ${item}` : null,
+    offering ? `Details: ${offering}` : null,
     '',
     "Questions in the meantime? Just reply to this email. If you didn't submit this, you can ignore it.",
   ]

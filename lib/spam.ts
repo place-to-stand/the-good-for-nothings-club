@@ -15,7 +15,8 @@ import { extractLinks } from './links'
  *   honeypot       a hidden field no person sees was filled in
  *   too_fast       sent less than three seconds after the page loaded
  *   prize_message  tells us we've won something, and comes with a link
- *   repeated_link  the same link given in more than one field
+ *   repeated_link  the same link given in three or more fields. Two is normal:
+ *                  people give their Instagram as both social and portfolio.
  */
 type SpamReason = 'honeypot' | 'too_fast' | 'prize_message' | 'repeated_link'
 
@@ -23,7 +24,7 @@ const SPAM_REASON_LABELS: Record<SpamReason, string> = {
   honeypot: 'Filled in a hidden field',
   too_fast: 'Sent within seconds of opening the page',
   prize_message: 'Prize message with a link',
-  repeated_link: 'Same link in more than one field',
+  repeated_link: 'Same link in three or more fields',
 }
 
 /** Stored reasons are plain strings, so an unknown one falls back to itself. */
@@ -33,6 +34,9 @@ export function spamReasonLabel(reason: string): string {
 
 /** Faster than this from page load to send is not a person typing. */
 export const MIN_FILL_MS = 3000
+
+/** The same link in this many fields counts as spam. */
+const REPEATED_LINK_FIELDS = 3
 
 /** What the browser saw, sent along with a submission (lib/botSignals.ts). */
 const botSignalsSchema = z.object({
@@ -117,12 +121,11 @@ export function detectSpam(
     return 'prize_message'
   }
 
-  const seen = new Set<string>()
-  for (const found of links) {
-    for (const link of found) {
-      if (seen.has(link)) return 'repeated_link'
-    }
-    for (const link of found) seen.add(link)
+  const fieldCounts = new Map<string, number>()
+  for (const link of links.flatMap(found => [...found])) {
+    const count = (fieldCounts.get(link) ?? 0) + 1
+    if (count >= REPEATED_LINK_FIELDS) return 'repeated_link'
+    fieldCounts.set(link, count)
   }
   return null
 }

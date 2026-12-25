@@ -143,15 +143,16 @@ describe('detectSpam', () => {
     expect(detectSpam({ ...APPLICATION, message }, PERSON)).toBeNull()
   })
 
-  it('flags the same link in two fields', () => {
+  it('flags the same link in three fields, but not two', () => {
+    const twice = {
+      ...APPLICATION,
+      socials: ['instagram.com/robin.example'],
+      portfolio: 'https://www.instagram.com/robin.example/',
+    }
+    expect(detectSpam(twice, PERSON)).toBeNull()
     expect(
       detectSpam(
-        {
-          ...APPLICATION,
-          message: undefined,
-          socials: ['share.google/abc'],
-          portfolio: 'https://share.google/abc',
-        },
+        { ...twice, message: 'See https://instagram.com/robin.example' },
         PERSON
       )
     ).toBe('repeated_link')

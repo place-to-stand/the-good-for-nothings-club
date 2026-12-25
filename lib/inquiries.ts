@@ -9,8 +9,13 @@ import { captureServerException } from '@/lib/posthog-server'
  * Returns false (without throwing) when the database is unavailable or
  * unconfigured - the notification email is the fallback record, and a lead
  * must never be lost to an infra failure.
+ *
+ * `spamReason` marks a flagged submission (lib/spam.ts).
  */
-export async function saveInquiry(inquiry: Inquiry): Promise<boolean> {
+export async function saveInquiry(
+  inquiry: Inquiry,
+  spamReason: string | null = null
+): Promise<boolean> {
   const url = process.env.NEXT_PUBLIC_CONVEX_URL
 
   if (!url) {
@@ -42,6 +47,7 @@ export async function saveInquiry(inquiry: Inquiry): Promise<boolean> {
       // Sent only when true: a false would be rejected by a Convex
       // deployment that predates the field, and absent already means no.
       ...(inquiry.mailingList ? { mailingList: true } : {}),
+      ...(spamReason ? { spamReason } : {}),
     })
     return true
   } catch (error) {

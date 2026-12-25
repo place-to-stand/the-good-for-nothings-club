@@ -27,6 +27,7 @@ import {
   type MemberRole,
   type Pipeline,
 } from '@/data/schemas'
+import { spamReasonLabel } from '@/lib/spam'
 import { cn } from '@/lib/utils'
 
 /**
@@ -95,6 +96,18 @@ function timeAgo(ms: number) {
   if (days < 30) return `${days}d ago`
   const months = Math.floor(days / 30)
   return months === 1 ? '1mo ago' : `${months}mo ago`
+}
+
+/** Marks a submission the spam checks flagged; the reason is on hover. */
+function SpamMark({ reason }: { reason: string }) {
+  return (
+    <span
+      title={spamReasonLabel(reason)}
+      className='ml-2 inline-block bg-red-600 px-1 py-0.5 align-middle text-[10px] font-semibold tracking-[1px] text-white uppercase'
+    >
+      spam
+    </span>
+  )
 }
 
 function StatusSelect({
@@ -305,6 +318,7 @@ function InquirySheetBody({ id }: { id: Id<'inquiries'> }) {
               manual
             </span>
           )}
+          {inquiry.spamReason && <SpamMark reason={inquiry.spamReason} />}
         </SheetTitle>
         <SheetDescription className='font-sans text-sm text-black/70'>
           {inquiry.item}
@@ -407,6 +421,12 @@ function InquirySheetBody({ id }: { id: Id<'inquiries'> }) {
         <h3 className='mb-2 font-sans text-xs font-semibold tracking-[1px] text-black/60 uppercase'>
           From the inquiry
         </h3>
+        {inquiry.spamReason && (
+          <p className='mb-3 font-sans text-sm font-semibold text-red-600'>
+            Flagged as spam: {spamReasonLabel(inquiry.spamReason)}. No emails
+            were sent.
+          </p>
+        )}
         {inquiry.message && (
           <p className='mb-3 border-l-2 border-black/20 pl-3 font-sans text-sm whitespace-pre-wrap'>
             {inquiry.message}
@@ -768,6 +788,7 @@ export function InquiriesTable({
                   manual
                 </span>
               )}
+              {inquiry.spamReason && <SpamMark reason={inquiry.spamReason} />}
               <span className='block text-xs break-all text-black/60'>
                 {inquiry.email}
               </span>

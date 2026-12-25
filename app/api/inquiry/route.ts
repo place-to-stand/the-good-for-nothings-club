@@ -6,6 +6,7 @@ import { confirmationEmail, inquiryEmail } from '@/lib/emailTemplates'
 import { saveInquiry } from '@/lib/inquiries'
 import { addToMailingList } from '@/lib/newsletter'
 import { captureServerException } from '@/lib/posthog-server'
+import { detectSpam, parseBotSignals } from '@/lib/spam'
 
 const resend = new Resend(process.env.RESEND_API_KEY)
 
@@ -31,7 +32,17 @@ export async function POST(request: Request) {
   }
 
   const inquiry = parsed.data
-  const persisted = await saveInquiry(inquiry)
+  const spamReason = detectSpam(inquiry, parseBotSignals(body.bot))
+  const persisted = await saveInquiry(inquiry, spamReason)
+
+  // Flagged: kept and marked in /admin, but no emails and no mailing list,
+  // and the sender can't tell. If the save failed nothing recorded it, so say
+  // so rather than lose someone real; the form then shows our address.
+  if (spamReason) {
+    return persisted
+      ? Response.json({ success: true })
+      : Response.json({ error: 'Could not save inquiry' }, { status: 500 })
+  }
 
   // Opt-in only; a subscription failure must never fail the inquiry.
   if (inquiry.mailingList) {

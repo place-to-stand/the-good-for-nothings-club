@@ -43,7 +43,7 @@ const BOARD_DEFAULT_KIND: Record<Pipeline, InquiryKind> = {
 
 /**
  * One tile per stage — mutually exclusive and covering the whole ladder,
- * so the tile counts always sum to the board's total and no stage is
+ * so the tile counts (plus flagged spam) sum to the board's total and no stage is
  * hidden inside a rollup. "Everything" is the unselected state: clicking
  * the selected tile again clears the filter.
  */
@@ -109,6 +109,8 @@ function Board({ board }: { board: Pipeline }) {
           const count = summary
             ? (summary.boards[board][status] ?? 0)
             : undefined
+          // Flagged spam is listed under 'new' but counted apart from it.
+          const spam = status === 'new' ? (summary?.boards[board].spam ?? 0) : 0
           return (
             <button
               key={status}
@@ -134,6 +136,7 @@ function Board({ board }: { board: Pipeline }) {
                 )}
               >
                 {statusLabel(status, board)}
+                {spam > 0 && ` · ${spam} spam`}
               </div>
             </button>
           )

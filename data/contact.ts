@@ -15,3 +15,15 @@ export const contactCopy = {
   agentNote:
     'The contact form needs a browser (it runs a bot check). Automated clients should email us instead, with a name, a reply address, and what the message is about.',
 }
+
+/** The contact form's default subject. */
+export const GENERAL_INQUIRY = 'General Inquiry'
+
+/** Common reasons people write in from the contact page. */
+export const GENERAL_SUBJECTS = [
+  'Booking the clubhouse',
+  'Hiring the club for a project',
+  'Membership questions',
+  'Press or partnerships',
+  'Other',
+]

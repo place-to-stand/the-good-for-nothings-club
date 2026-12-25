@@ -175,6 +175,11 @@ export default defineSchema({
     attribution: v.optional(inquiryAttributionValidator),
     /** Mailing-list opt-in; only ever stored as true, absent otherwise. */
     mailingList: v.optional(v.boolean()),
+    /**
+     * Why the submission was flagged as spam (lib/spam.ts); absent otherwise.
+     * Plain string so new checks never invalidate rows or block a save.
+     */
+    spamReason: v.optional(v.string()),
     /** Lifecycle managed from /admin; absent means 'new'. */
     status: v.optional(inquiryStatusValidator),
     /** Ms epoch when status first left 'new' - time-to-first-reply metric. */

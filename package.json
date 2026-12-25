@@ -14,10 +14,10 @@
   },
   "dependencies": {
     "@auth/core": "^0.41.3",
-    "@convex-dev/aggregate": "^0.3.3",
-    "@convex-dev/auth": "^0.0.96",
+    "@convex-dev/aggregate": "^0.4.2",
+    "@convex-dev/auth": "^0.0.100",
     "@hookform/resolvers": "^6.0.0",
-    "@next/third-parties": "^16.4.3",
+    "@next/third-parties": "^16.5.3",
     "@portabletext/react": "^8.0.1",
     "@portabletext/toolkit": "^6.0.0",
     "@portabletext/types": "^4.0.2",
@@ -31,11 +31,11 @@
     "botid": "^1.5.11",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "convex": "^1.47.0",
-    "convex-helpers": "^0.1.128",
+    "convex": "^1.52.0",
+    "convex-helpers": "^0.1.140",
     "lodash.debounce": "^4.0.8",
     "lucide-react": "^1.59.0",
-    "next": "^16.4.3",
+    "next": "^16.5.3",
     "posthog-js": "^1.438.12",
     "posthog-node": "^5.56.2",
     "powerglitch": "^2.5.0",
@@ -61,7 +61,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.5",
-    "eslint-config-next": "^16.4.3",
+    "eslint-config-next": "^16.5.3",
     "eslint-config-prettier": "^10.1.8",
     "knip": "^6.42.1",
     "postcss": "^8.5.31",
@@ -72,7 +72,10 @@
     "vitest": "^5.0.5"
   },
   "overrides": {
-    "flatted": "3.4.4"
+    "flatted": "3.4.4",
+    "@tailwindcss/typography": {
+      "postcss-selector-parser": "6.1.6"
+    }
   },
   "allowScripts": {
     "core-js@3.49.0": true,
